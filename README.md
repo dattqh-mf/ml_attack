@@ -1,21 +1,5 @@
 # ml_attacker — bộ sinh traffic tấn công (chạy trên Kali)
 
-Thư mục này copy sang **Kali `192.168.148.129`** để tấn công hai web sau WAF Ubuntu
-`192.168.148.128`, nhằm **thu dữ liệu thật có nhãn** cho model ML.
-
-> ⚠️ Chỉ dùng trong lab của bạn (DVWA + Juice Shop trong VMware). Mọi payload nhắm vào
-> máy bạn tự dựng, không ảnh hưởng cá nhân/tổ chức nào. Mục đích: đồ án môn An toàn thông tin.
-
-## Vì sao phải chạy từ Kali?
-
-Dashboard lấy IP nguồn từ `X-Real-IP` do nginx đặt (`$remote_addr`). Khi bạn duyệt web bằng
-Firefox **trên chính máy Ubuntu**, IP nguồn là `192.168.148.128` (hoặc `127.0.0.1`) — đó là lý do
-traffic trong ảnh đều mang IP victim, và phần lớn là `/socket.io/...` (polling của Juice Shop,
-**không phải tấn công**).
-
-Chạy tấn công từ **Kali** thì mọi request mang IP `192.168.148.129`. Lúc bảo vệ, bạn chỉ vào
-dashboard, lọc theo IP: **tấn công = `.129`, truy cập bình thường = `.128`** — tách bạch, dễ giải thích.
-
 ## Chạy
 
 ```bash
