@@ -22,11 +22,13 @@ dashboard, lọc theo IP: **tấn công = `.129`, truy cập bình thường = `
 # trên Kali, trong thư mục này
 pip3 install -r requirements.txt
 
+# 1) payload/recon trước — KHÔNG kèm bruteforce
 python3 run_attacks.py --app dvwa  --target http://192.168.148.128:8081
 python3 run_attacks.py --app juice --target http://192.168.148.128:3001
 
-# chọn loại tấn công
-python3 run_attacks.py --app dvwa --target http://192.168.148.128:8081 --types sqli,xss,bruteforce
+# 2) bruteforce chạy riêng, sau cùng (hoặc restart ML rồi mới chạy)
+python3 run_attacks.py --app dvwa  --target http://192.168.148.128:8081 --types bruteforce
+python3 run_attacks.py --app juice --target http://192.168.148.128:3001 --types bruteforce
 
 # xem kế hoạch, KHÔNG gửi
 python3 run_attacks.py --app dvwa --target http://192.168.148.128:8081 --dry-run
@@ -37,15 +39,24 @@ python3 run_attacks.py --app dvwa --target http://192.168.148.128:8081 \
   --cookie "PHPSESSID=...; security=low"
 ```
 
-Loại hỗ trợ: `sqli, xss, cmdi, path_traversal, anomalous` (recon/scan), `bruteforce`.
-Mỗi lần chạy ghi thêm vào `campaigns.jsonl` (có `attacker_ip`, mốc `start/end` từng đợt).
+Loại hỗ trợ: `sqli, xss, cmdi, path_traversal, anomalous` (recon/scan),
+`extra` (SSTI/NoSQLi/LDAP/CRLF/XXE/SSRF — gộp nhãn `anomalous`), `bruteforce`.
+Mặc định **không chạy bruteforce** để tránh model brute-force (cửa sổ 60s/IP) che mất
+SQLi/XSS/CMDi ngay sau đó. Mỗi lần chạy ghi thêm vào `campaigns.jsonl`
+(có `attacker_ip`, mốc `start/end` từng đợt).
+
+> Juice Shop SQLi dùng GET `/rest/products/search?q=...` để không trộn với login.
+> Login SQLi (`/rest/user/login` JSON) nên test riêng bằng `curl`/SQLMap sau khi
+> restart ML, vì vài lần POST login có thể bị nhãn `bruteforce`.
 
 ## Quy trình thu dữ liệu đầy đủ
 
 1. **Trên Ubuntu:** đặt ModSecurity `SecRuleEngine DetectionOnly` (nếu để `On`, CRS chặn trước,
    ML không thấy tấn công), rồi chạy `ml-waf-engine/deploy/run_lab.sh`.
-2. **Trên Kali:** chạy `run_attacks.py` cho cả hai app. Muốn có dữ liệu `normal` thật: từ **một máy
-   khác IP** (vd host `192.168.148.1`) duyệt web bình thường trong lúc đó.
+2. **Trên Kali:** chạy payload/recon trước (`sqli,xss,cmdi,path_traversal,anomalous`), **không kèm
+   bruteforce**. Bruteforce chạy riêng sau cùng (hoặc restart ML) để cửa sổ 60s/IP không che
+   SQLi/XSS/CMDi. Muốn có dữ liệu `normal` thật: từ **một máy khác IP** (vd host `192.168.148.1`)
+   duyệt web bình thường trong lúc đó.
 3. **Chép ngược về Ubuntu:** `campaigns.jsonl` từ Kali.
 4. **Gán nhãn** (trên Ubuntu, trong `ml-waf-engine/`):
    ```bash
